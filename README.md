@@ -5,6 +5,7 @@ A fast, offline-ready barbell plate calculator and powerlifting session tool bui
 I started building this so I can load weights one-handed on the gym floor without slow page loads or clunky menus. Because it runs directly in your browser, it responds immediately and still works when your gym has weak or no signal.
 
 **Live Web App:** index.html
+
 **Latest Release:** `Load the Bar! V1.1` *(see Releases on the right)*
 
 ---
