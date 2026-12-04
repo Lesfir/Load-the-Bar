@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barbell Plate Loader</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;700&family=Playfair+Display:wght@400;700&family=Oswald:wght@400;700&family=Bebas+Neue&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--fg:#1c1c1a;--mut:#6b6b66;--line:#dcdcd6;--acc:#b91c1c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#222221;--fg:#f1f1ee;--mut:#9a9a94;--line:#3a3a37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--card:#222221;--fg:#f1f1ee;--mut:#9a9a94;--line:#3a3a37;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:auto;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px;max-width:640px}
+h1{font-size:18px;margin:4px 0 10px}h2{font-size:14px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+#pv{position:sticky;top:0;z-index:5}
+.view{background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/16px 16px;border-radius:10px;padding:6px}
+canvas{display:block;margin:auto;max-width:100%;max-height:34vh}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button,.btn{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-weight:600}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.tot{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:20px;margin-top:8px}
+.tot small{font-size:13px;color:var(--mut);font-weight:400}
+.row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #0004;flex:none}
+.nm{flex:1;font-weight:600}
+.ctr{display:flex;align-items:center;gap:4px}
+.ctr button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:20px}
+.ctr b{min-width:22px;text-align:center}
+.hd{display:flex;gap:8px;font-size:12px;color:var(--mut);justify-content:flex-end;padding-right:6px}
+label{display:flex;align-items:center;gap:8px}
+input[type=number],select{width:90px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
+select{width:auto}input[type=color]{width:40px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+.opts{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-bottom:8px}
+#msg,#tmsg{font-size:13px;color:var(--mut)}
+</style></head><body>
+<h1>Barbell Plate Loader</h1>
+<div class="card" id="pv">
+  <div class="seg" id="views"><button data-v="left">Left</button><button data-v="full" class="on">Full bar</button><button data-v="right">Right</button></div>
+  <div class="view"><canvas id="cv"></canvas></div>
+  <div class="tot"><span id="tot">0</span><small id="sub"></small></div>
+</div>
+<div class="card">
+  <h2>Load</h2>
+  <div class="opts"><label style="width:100%"><b>Total weight</b> <input type="number" id="target" min="0" step="0.5" inputmode="decimal" style="flex:1;width:auto" placeholder="type a weight"> <span id="tu">kg</span></label>
+  <div id="tmsg" style="width:100%;margin-top:-8px"></div></div>
+  <div class="seg" id="types"><button data-v="std" class="on">Standard</button><button data-v="iron">Iron</button><button data-v="bump">Bumper</button></div>
+  <div class="opts">
+    <div class="seg" id="units" style="margin:0;width:130px"><button data-v="kg" class="on">kg</button><button data-v="lb">lb</button></div>
+    <label>Bar <input type="number" id="bar" min="0" step="0.5"></label>
+    <div class="seg" id="barStyle" style="margin:0;width:190px"><button data-v="steel" class="on">Steel bar</button><button data-v="black">Black bar</button></div>
+    <label><input type="checkbox" id="mir" checked> Mirror sides</label>
+    <label><input type="checkbox" id="col"> <span id="colt">Collars</span></label>
+  </div>
+  <div class="hd" id="hd"></div><div id="rows"></div>
+</div>
+<div class="card">
+  <h2>Plate labels</h2>
+  <div class="opts"><label><input type="checkbox" id="labels"> Show weights</label>
+  <div class="seg" id="orient" style="margin:0;width:230px"><button data-v="v" class="on">Vertical</button><button data-v="h">Horizontal</button></div></div>
+</div>
+<div class="card">
+  <h2>Total / reps / RPE label</h2>
+  <div class="opts"><label><input type="checkbox" id="tagOn"> Show</label><label><input type="checkbox" id="both"> kg | lb</label><label><input type="checkbox" id="bold"> Bold</label></div>
+  <div class="opts"><label>Reps <input type="number" id="reps" min="1" step="1" placeholder="—"></label><label>RPE <input type="number" id="rpe" min="1" max="10" step="0.5" placeholder="—"></label></div>
+  <div class="opts"><label>Font <select id="font"><option>Lora</option><option>Playfair Display</option><option>Oswald</option><option>Bebas Neue</option><option>Montserrat</option><option>Arial</option></select></label>
+  <label>Text <input type="color" id="tc"></label><label>Outline <input type="color" id="oc"></label></div>
+  <div class="opts"><label>Size <input type="range" id="fs" min="30" max="130"></label><label>Outline width <input type="range" id="ow" min="0" max="14"></label></div>
+</div>
+<div class="card">
+  <h2>Export</h2>
+  <div class="opts"><label><input type="checkbox" id="bgOn"> Background</label><label><input type="color" id="bgc"></label></div>
+  <div style="display:flex;gap:8px"><button class="btn" id="clr">Clear</button><button class="btn p" id="dl">Download PNG</button></div>
+  <div id="msg" style="margin-top:6px"></div>
+</div>
+<footer style="text-align:center;font-size:13px;color:var(--mut);padding:8px 0 16px">made by <span id="cr" style="cursor:pointer;user-select:none;-webkit-user-select:none">@brachielii</span></footer>
+<script>
+const RD='#a32020',BL='#1c3f94',YL='#c99f0a',GN='#177a3c',WH='#c8ccd2',BK='#17181a',SL='#6f7782',SV='#9aa0a8',IR='#2a2b2e',DK='#1a1a1a';
+const SETS={kg:{bar:20,plates:[[25,RD,450,30,'#fff'],[20,BL,450,27,'#fff'],[15,YL,400,24,DK],[10,GN,340,20,'#fff'],[5,WH,260,16,DK],[2.5,BK,200,14,'#fff'],[1.25,SL,150,10,'#fff'],[0.5,SV,110,8,DK]]},
+lb:{bar:45,plates:[[55,RD,450,34,'#fff'],[45,BL,450,30,'#fff'],[35,YL,400,26,DK],[25,GN,340,22,'#fff'],[10,WH,260,16,DK],[5,BK,200,13,'#fff'],[2.5,SL,150,10,'#fff']]}};
+const EX={kg:{iron:[[20,IR,420,44,'#ddd'],[10,IR,340,36,'#ddd'],[5,IR,270,30,'#ddd'],[2.5,IR,220,24,'#ddd'],[1.25,IR,170,18,'#ddd']],bump:[[25,BK,450,72,'#fff',RD],[20,BK,450,60,'#fff',BL],[15,BK,450,48,'#fff',YL],[10,BK,450,38,'#fff',GN],[5,BK,450,30,'#fff',WH]]},
+lb:{iron:[[45,IR,420,44,'#ddd'],[25,IR,340,36,'#ddd'],[10,IR,270,28,'#ddd'],[5,IR,220,22,'#ddd'],[2.5,IR,170,16,'#ddd']],bump:[[55,BK,450,76,'#fff',RD],[45,BK,450,64,'#fff',BL],[35,BK,450,52,'#fff',YL],[25,BK,450,42,'#fff',GN],[10,BK,450,30,'#fff',WH]]}};
+let S={rust:false,view:'full',type:'std',unit:'kg',bar:20,barStyle:'steel',mirror:true,collars:false,orient:'v',labels:true,tagOn:true,both:true,bold:true,font:'Lora',tc:'#ffffff',oc:'#000000',ow:0,fs:70,bgOn:false,bgc:'#5b5261',L:{},R:{}};
+const $=id=>document.getElementById(id),cv=$('cv');
+const P=()=>S.type==='std'?SETS[S.unit].plates.map(p=>[p[0],p[1],p[2],Math.round(p[3]*1.5),p[4]]):EX[S.unit][S.type];
+const cnt=(s,i)=>S[s][i]||0,fmt=n=>(Math.round(n*100)/100).toString();
+const colW=()=>28,colWt=()=>S.unit==='kg'?2.5:5.5;
+const sideSum=s=>P().reduce((a,p,i)=>a+p[0]*cnt(s,i),0);
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+function rod(c,x,w,h,cy){const k=S.rust?['#a0704a','#7b4b2b','#4a2a17']:S.barStyle==='black'?['#2d2e32','#151517','#0a0a0b']:['#aab0b8','#8c929b','#6a707a'],g=c.createLinearGradient(0,cy-h/2,0,cy+h/2);g.addColorStop(0,k[0]);g.addColorStop(.5,k[1]);g.addColorStop(1,k[2]);c.fillStyle=g;c.fillRect(x,cy-h/2,w,h);c.strokeStyle='#0007';c.lineWidth=2;c.strokeRect(x,cy-h/2,w,h);if(S.rust)rust(c,x,cy-h/2,w,h,Math.floor(w*3+h),Math.floor(w*h/45),['#b4572a99','#6b3a1caa','#d8884a77','#3d230faa'])}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function rust(c,x,y,w,h,seed,n,cols){const r=rng(seed);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+  for(let i=0;i<n;i++){const px=x+r()*w,py=y+r()*h,s=1+r()*(Math.min(w,h)/9+2);c.fillStyle=cols[Math.floor(r()*cols.length)];c.beginPath();c.ellipse(px,py,s*(1+r()*1.5),s,r()*3,0,6.3);c.fill()}c.restore()}
+function wear(c,x,y,w,h,seed){const r=rng(seed);c.save();rr(c,x,y,w,h,w>12?6:4);c.clip();
+  c.fillStyle='rgba(150,130,100,.32)';c.fillRect(x,y,w,h);
+  c.strokeStyle='rgba(235,225,205,.38)';c.lineWidth=1.5;
+  for(let i=0;i<10;i++){const px=x+r()*w,py=y+r()*h;c.beginPath();c.moveTo(px,py);c.lineTo(px+(r()-.5)*w*.8,py+(r()-.5)*70);c.stroke()}
+  for(let i=0;i<22;i++){const top=r()<.5,px=x+r()*w,py=top?y+r()*h*.09:y+h-r()*h*.09;c.fillStyle=r()<.5?'#8a4a24bb':'#5c3218bb';c.beginPath();c.ellipse(px,py,1+r()*w/4,1+r()*7,0,0,6.3);c.fill()}
+  for(let i=0;i<5;i++){const top=r()<.5;c.fillStyle='rgba(30,20,10,.5)';c.fillRect(x+r()*w*.6,top?y:y+h-5-r()*4,2+r()*w*.4,5+r()*4)}
+  c.restore()}
+function label(c,cx,cy,w,t,d,tc,bump,unit){
+  const s=fmt(w),su=unit&&!(w<=(S.unit==='kg'?5:10)),ly=bump?cy-d/4-8:cy,F='system-ui,Arial,sans-serif';
+  c.fillStyle=tc;c.textBaseline='middle';
+  if(S.orient==='h'){const fs=Math.min(34,(t-6)/(s.length*.6));
+    if(fs>=14){c.textAlign='center';c.font='800 '+fs+'px '+F;c.fillText(s,cx,ly);
+      if(su){const u=Math.min(16,(t-6)/1.3);if(u>=9){c.font='700 '+u+'px '+F;c.fillText(S.unit,cx,cy+d/2-(bump?32:24))}}return}}
+  const fs=Math.min(t*.66,30),us=fs*.62;c.save();c.translate(cx,ly);c.rotate(-Math.PI/2);c.textAlign='left';
+  c.font='800 '+fs+'px '+F;const nw=c.measureText(s).width;let tw=nw;
+  if(su){c.font='700 '+us+'px '+F;tw+=4+c.measureText(S.unit).width}
+  c.font='800 '+fs+'px '+F;c.fillText(s,-tw/2,0);
+  if(su){c.font='700 '+us+'px '+F;c.fillText(S.unit,-tw/2+nw+4,0)}
+  c.restore()}
+function sleeveLabel(c,cx,cy){const s=fmt(S.bar),F='system-ui,Arial,sans-serif',h=S.orient==='h';c.fillStyle=S.barStyle==='black'||S.rust?'#fff':'#14161a';c.textBaseline='middle';
+  if(h){c.textAlign='center';c.font='800 20px '+F;c.fillText(s,cx,cy-7);c.font='700 12px '+F;c.fillText(S.unit,cx,cy+12);return}
+  c.font='800 18px '+F;const nw=c.measureText(s).width;c.font='700 12px '+F;const uw=c.measureText(S.unit).width,x=cx-(nw+uw+3)/2;
+  c.textAlign='left';c.font='800 18px '+F;c.fillText(s,x,cy);c.font='700 12px '+F;c.fillText(S.unit,x+nw+3,cy)}
+const stack=s=>P().reduce((a,p,i)=>a+cnt(s,i)*(p[3]+1),0);
+const len=s=>Math.max(380,stack(s)+(S.collars?colW():0)+100);
+function side(c,x0,dir,s,cy,L){
+  rod(c,dir>0?x0:x0-L,L,S.orient==='h'?52:44,cy);const fl=12;rr(c,dir>0?x0:x0-fl,cy-32,fl,64,3);c.fillStyle=S.barStyle==='black'?'#0d0d0e':'#5d636c';c.fill();c.lineWidth=2;c.strokeStyle='#0008';c.stroke();let x=x0+dir*fl;
+  P().forEach((p,i)=>{for(let k=0;k<cnt(s,i);k++){
+    const [w,col,d,t,tc,acc]=p,xx=dir>0?x:x-t;
+    rr(c,xx,cy-d/2,t,d,t>12?6:4);c.fillStyle=col;c.fill();c.lineWidth=3;c.strokeStyle='#0007';c.stroke();
+    c.fillStyle='#0002';c.fillRect(xx+t-4,cy-d/2+6,3,d-12);if(S.rust)wear(c,xx,cy-d/2,t,d,i*97+k*31+(dir>0?2:1));
+    if(S.type==='bump'){c.fillStyle=acc;c.fillRect(xx+3,cy-d/2+5,t-6,9);c.fillRect(xx+3,cy+d/2-14,t-6,9);c.fillStyle='#8b9199';c.fillRect(xx+2,cy-28,t-4,56);c.strokeStyle='#0008';c.lineWidth=2;c.strokeRect(xx+2,cy-28,t-4,56)}
+    else if(S.type==='iron'){c.strokeStyle='#fff3';c.lineWidth=2;c.strokeRect(xx+4,cy-d/2+6,t-8,d-12)}
+    if(S.labels)label(c,xx+t/2,cy,w,t,d,tc,S.type==='bump',true);
+    x+=dir*(t+1)}});
+  if(S.collars){const cw=colW(),xx=dir>0?x:x-cw;rr(c,xx,cy-42,cw,84,6);c.fillStyle='#cbd5e1';c.fill();c.lineWidth=3;c.strokeStyle='#0008';c.stroke();if(S.rust)rust(c,xx,cy-42,cw,84,77,40,['#b4572a99','#6b3a1caa','#d8884a77']);c.fillStyle='#d62828';c.fillRect(xx+6,cy-60,16,22);c.strokeRect(xx+6,cy-60,16,22);c.fillStyle='#fff7';c.fillRect(xx+4,cy-34,4,68);x+=dir*cw}
+  {const e=x0+dir*L,th=S.orient==='h'?52:44;c.fillStyle='#0004';c.fillRect(dir>0?e-8:e,cy-th/2,8,th)}
+  if(S.labels)sleeveLabel(c,(x+x0+dir*L)/2,cy);
+}
+function total(){const cw=S.collars?colWt():0,l=sideSum('L')+cw,r=(S.mirror?sideSum('L'):sideSum('R'))+cw;return{l,r,t:S.bar+l+r}}
+function tagSegs(){const t=total().t,kg=S.unit==='kg'?t:t/2.20462,lb=S.unit==='lb'?t:t*2.20462,a=[],kgS=[fmt(kg),'kg'],lbS=[fmt(lb),'lbs'],u1=S.unit==='kg'?kgS:lbS,u2=S.unit==='kg'?lbS:kgS;
+  a.push([u1[0],1],[u1[1],0]);if(S.both)a.push([' | ',1],[u2[0],1],[u2[1],0]);
+  const r=parseInt($('reps').value),x=parseFloat($('rpe').value);
+  if(r>0)a.push(['  x'+r,1]);if(x>0)a.push(['  @ RPE '+fmt(x),1]);return a}
+const tf=(b,sz)=>(S.bold?'700 ':'400 ')+(b?sz:sz*.5)+'px "'+S.font+'",serif';
+function tagW(c,a,fs){return a.reduce((s,[t,b])=>(c.font=tf(b,fs),s+c.measureText(t).width),0)}
+function drawTag(c,a,x,y){c.textAlign='left';c.textBaseline='alphabetic';c.lineJoin='round';c.lineWidth=S.ow*2;c.strokeStyle=S.oc;c.fillStyle=S.tc;
+  a.forEach(([t,b])=>{c.font=tf(b,S.fs);if(S.ow>0)c.strokeText(t,x,y);c.fillText(t,x,y);x+=c.measureText(t).width})}
+function draw(){
+  const c=cv.getContext('2d'),tag=S.tagOn?tagSegs():null,A=tag?Math.round(S.fs*1.8):0,H=500+A,cy=250,pad=30,sh=200,SH=140,fl=12,v=S.view,rs=S.mirror?'L':'R',lL=len('L'),lR=len(rs);
+  let W,xl,xr,tx;const f0=P().find((p,i)=>cnt('L',i)>0),t0=f0?f0[3]:0;
+  if(v==='full'){xl=pad+lL;xr=xl+sh;W=xr+lR+pad;tx=0}
+  else if(v==='left'){xl=pad+lL;W=xl+SH+pad;tx=xl-fl-stack('L')}
+  else{xr=pad+SH;W=xr+lR+pad;tx=xr+fl}
+  let ox=0;if(tag){const tw=tagW(c,tag,S.fs);if(v==='full'){if(tw+2*pad>W){ox=(tw+2*pad-W)/2;W=tw+2*pad}tx=(W-tw)/2}else if(v==='left'){tx=xl-fl-tw;if(tx<pad){ox=pad-tx;W+=ox;tx=pad}}else W=Math.max(W,tx+tw+pad)}
+  cv.width=W;cv.height=H;c.clearRect(0,0,W,H);
+  if(S.bgOn){c.fillStyle=S.bgc;c.fillRect(0,0,W,H)}
+  c.save();c.translate(ox,0);
+  if(v==='full')rod(c,xl,sh,28,cy);else if(v==='left')rod(c,xl,SH,28,cy);else rod(c,xr-SH,SH,28,cy);
+  if(v==='full'){side(c,xl,-1,'L',cy,lL);side(c,xr,1,rs,cy,lR)}
+  else if(v==='left')side(c,xl,-1,'L',cy,lL);
+  else side(c,xr,1,rs,cy,lR);
+  c.restore();
+  if(tag)drawTag(c,tag,tx,500+A*.68);
+}
+function updateTot(){const {l,r,t}=total(),tg=$('target');$('tu').textContent=S.unit;if(document.activeElement!==tg)tg.value=fmt(t);
+  $('colt').textContent='Collars (+'+colWt()+' '+S.unit+' each side)';$('tot').textContent=fmt(t)+' '+S.unit;$('sub').textContent='L '+fmt(l)+' · R '+fmt(r)+' · bar '+fmt(S.bar)}
+function rows(){
+  $('tmsg').textContent='';
+  $('hd').innerHTML=S.mirror?'<span>per side</span>':'<span style="width:118px;text-align:center">Left</span><span style="width:118px;text-align:center">Right</span>';
+  const box=$('rows');box.textContent='';
+  P().forEach((p,i)=>{
+    const r=document.createElement('div');r.className='row';
+    r.innerHTML='<span class="dot" style="background:'+p[1]+'"></span><span class="nm">'+fmt(p[0])+' '+S.unit+'</span>';
+    (S.mirror?['L']:['L','R']).forEach(s=>{
+      const d=document.createElement('div');d.className='ctr';
+      d.innerHTML='<button>−</button><b>'+cnt(s,i)+'</b><button>+</button>';
+      const [m,,pl]=d.children;
+      m.onclick=()=>{S[s][i]=Math.max(0,cnt(s,i)-1);refresh()};
+      pl.onclick=()=>{S[s][i]=Math.min(12,cnt(s,i)+1);refresh()};
+      r.appendChild(d)});
+    box.appendChild(r)});
+}
+function refresh(){rows();draw();updateTot()}
+function autoLoad(){
+  const tg=parseFloat($('target').value);if(!(tg>0))return;
+  const cw=S.collars?colWt():0;let rem=Math.round(((tg-S.bar)/2-cw)*100),msg='';
+  S.mirror=true;$('mir').checked=true;S.L={};
+  if(rem<0)msg='Below the bar'+(S.collars?' + collars':'')+' weight ('+fmt(S.bar+cw*2)+' '+S.unit+').';
+  else P().forEach((p,i)=>{const w=Math.round(p[0]*100),n=Math.min(12,Math.floor(rem/w));S.L[i]=n;rem-=n*w});
+  S.R={...S.L};refresh();
+  if(rem>0)msg='Closest loadable: '+fmt(total().t)+' '+S.unit+' (short by '+fmt(rem/50)+').';
+  $('tmsg').textContent=msg;
+}
+function seg(id,fn){const bs=document.querySelectorAll('#'+id+' button');bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v)})}
+seg('views',v=>{S.view=v;draw()});
+seg('types',v=>{S.type=v;S.L={};S.R={};refresh()});
+seg('units',v=>{S.unit=v;S.bar=SETS[v].bar;$('bar').value=S.bar;S.L={};S.R={};refresh()});
+seg('barStyle',v=>{S.barStyle=v;draw()});
+seg('orient',v=>{S.orient=v;draw()});
+[['fs',1],['font'],['tc'],['oc'],['ow',1],['bold',2],['both',2],['tagOn',2],['bgOn',2],['bgc'],['labels',2]].forEach(([k,n])=>{const e=$(k);n===2?e.checked=S[k]:e.value=S[k];
+  e.oninput=e.onchange=()=>{S[k]=n===2?e.checked:n===1?+e.value:e.value;if(k==='font'){try{document.fonts.load('700 40px "'+S.font+'"').then(draw,draw)}catch(_){draw()}}else draw()}});
+$('bar').value=S.bar;$('bar').oninput=e=>{S.bar=parseFloat(e.target.value)||0;draw();updateTot()};
+$('mir').onchange=e=>{S.mirror=e.target.checked;if(!S.mirror)S.R={...S.L};refresh()};
+$('col').onchange=e=>{S.collars=e.target.checked;refresh()};
+$('reps').oninput=$('rpe').oninput=()=>draw();
+$('target').oninput=autoLoad;
+$('clr').onclick=()=>{S.L={};S.R={};refresh()};
+$('dl').onclick=async()=>{
+  const m=$('msg');
+  try{
+    const dls=(typeof claude!=='undefined')?await claude.use('downloads'):null;
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const name='barbell-'+fmt(total().t)+S.unit+'-'+S.view+'.png';
+    if(dls){await dls.save({filename:name,data:blob});m.textContent='Saved '+name}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();m.textContent='Downloading '+name}
+  }catch(e){m.textContent=(e&&e.code==='declined')?'Download cancelled.':'Could not save: '+((e&&e.message)||e)}
+};
+let crn=0,crt;$('cr').onclick=()=>{crn++;clearTimeout(crt);crt=setTimeout(()=>crn=0,2500);if(crn>=5){crn=0;S.rust=!S.rust;draw();const f=$('cr');f.textContent=S.rust?'rust mode on 🔩':'rust mode off';setTimeout(()=>f.textContent='@brachielii',2000)}};
+refresh();
+try{document.fonts.ready.then(draw)}catch(_){}
+</script></body></html>
